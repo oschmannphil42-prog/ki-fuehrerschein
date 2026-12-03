@@ -55,6 +55,10 @@ button{font:inherit;cursor:pointer}
 .card .hd span{font-size:13px;opacity:.75}
 .card .ph{border-radius:8px;background:color-mix(in srgb,var(--cink) 9%,transparent);display:grid;place-items:center;align-self:stretch}
 .card .ph svg{width:72%;height:auto}
+.card label.ph{position:relative;overflow:hidden;cursor:pointer}
+.card .ph svg.scene,.card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card label.ph:focus-within{outline:3px solid var(--rose);outline-offset:2px}
+.phhint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:600 13px/1 Barlow,sans-serif;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:4px 8px;white-space:nowrap}
 .card dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-content:start;font-size:clamp(13px,2.6vw,15.5px);line-height:1.35}
 .card dt{opacity:.65}
 .card dd{margin:0;font-weight:600}
@@ -277,7 +281,7 @@ textarea{width:100%;font:16px/1.5 Barlow,sans-serif;padding:12px 14px;border:2px
       <div class="licrow">
         <div class="card" aria-label="Dein KI-Führerschein">
           <div class="hd"><b>KI-Führerschein</b><span>Republik der Zweifler</span></div>
-          <div class="ph"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 50Q50 10 94 50Q50 90 6 50Z" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="50" cy="50" r="17" fill="currentColor"/><circle cx="50" cy="50" r="7" fill="var(--pink)"/><circle cx="57" cy="43" r="3.5" fill="var(--pink)"/></svg></div>
+          <label class="ph" for="foto" title="Eigenes Foto einfügen"><span id="scene"></span><img id="fotoimg" alt="Dein Foto" hidden><span class="phhint" id="phhint">+ Foto</span><input type="file" id="foto" accept="image/*" hidden></label>
           <dl>
             <dt>1.</dt><dd><input id="nm" maxlength="28" placeholder="Dein Name" aria-label="Name für die Karte"></dd>
             <dt>4a.</dt><dd class="today"></dd>
@@ -287,7 +291,7 @@ textarea{width:100%;font:16px/1.5 Barlow,sans-serif;padding:12px 14px;border:2px
           <div class="ft"><span id="cchk"></span><span class="stamp" id="cdip" hidden>Descartes-Diplom</span></div>
         </div>
         <div>
-          <p>Den Namen kannst du direkt auf der Karte eintragen. Er bleibt auf deinem Gerät und wird nirgends gespeichert.</p>
+          <p>Trag deinen Namen direkt auf der Karte ein. Tippe auf das Bild, um ein eigenes Foto einzufügen. Beides bleibt auf deinem Gerät und wird nirgends gespeichert.</p>
           <button class="btn btn-line" id="again" type="button">Noch mal von vorn</button>
         </div>
       </div>
@@ -373,6 +377,15 @@ const LV=[
   {min:0,k:'B',name:'Blindvertrauer',where:'In der Höhle',cave:'Der Gefesselte',txt:'Du hältst die Schatten an der Wand noch oft für die Wirklichkeit. Der erste Schritt nach draußen ist, an ihnen zu zweifeln.'}
 ];
 const ix=id=>Q.findIndex(q=>q.id===id);
+/* Bild auf dem Führerschein: Szene aus Platons Höhle passend zur Stufe */
+const fig=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cy="-14" r="4.3"/><path d="M-5.5-8Q0-10.5 5.5-8L6.5 5H2.5L2 18H-2L-2.5 5H-6.5Z"/></g>`;
+const SV='<svg class="scene" viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
+const SCENES={
+  B:`${SV}<defs><radialGradient id="gB" cx="50%" cy="105%" r="85%"><stop offset="0" stop-color="#ff9d42"/><stop offset=".45" stop-color="#7d311d"/><stop offset="1" stop-color="#1b1418"/></radialGradient></defs><rect width="80" height="100" fill="url(#gB)"/><g opacity=".75">${fig(20,42,.8,'#140d11')}${fig(40,40,1,'#140d11')}${fig(60,43,.75,'#140d11')}</g><circle cx="40" cy="74" r="9" fill="#0d080b"/><path d="M17 100Q19 83 40 82Q61 83 63 100Z" fill="#0d080b"/><path d="M12 95H24M56 95H68" stroke="#d1a96b" stroke-width="2.2" stroke-dasharray="3 2"/></svg>`,
+  G:`${SV}<defs><radialGradient id="gG" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#fff6d6"/><stop offset=".4" stop-color="#f3c56a"/><stop offset="1" stop-color="#5a3d3a"/></radialGradient></defs><rect width="80" height="100" fill="#271c24"/><path d="M19 100L21 44Q40 8 59 44L61 100Z" fill="url(#gG)"/><path d="M0 90Q40 82 80 90V100H0Z" fill="#1a1218"/>${fig(40,72,.95,'#1a1218')}</svg>`,
+  Z:`${SV}<defs><linearGradient id="gZ" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78c2f0"/><stop offset="1" stop-color="#fde9b6"/></linearGradient></defs><rect width="80" height="100" fill="url(#gZ)"/><circle cx="56" cy="24" r="17" fill="#ffd23f" opacity=".3"/><circle cx="56" cy="24" r="11" fill="#ffd23f"/><path d="M0 76Q32 60 80 72V100H0Z" fill="#5daa5b"/><path d="M0 88Q40 79 80 90V100H0Z" fill="#3e8746"/>${fig(30,49,.95,'#1e3a29')}</svg>`
+};
+let fotoURL=null;
 const TIPS='<h3>So prüfst du, woher ein Bild kommt</h3><ul><li>Wer hat es zuerst gepostet: ein seriöser Absender oder ein unbekannter Account?</li><li>Mach eine Bilder-Rückwärtssuche, zum Beispiel mit Google Lens oder TinEye. Wo taucht das Bild sonst noch auf?</li><li>Berichten seriöse Medien über das, was das Bild zeigt?</li><li>Steht irgendwo ein Hinweis wie „KI-generiert“ oder „Made with AI“?</li></ul><p>Die Sinne können täuschen, der Verstand kann prüfen. Genau das ist Descartes’ Punkt.</p>';
 
 let cur=0,ans=Array(Q.length).fill(null),trap=null,sents=[],src='',scr='start',done=false;
@@ -516,6 +529,7 @@ function renderResult(t,l){
   $('fbsrc').textContent=src==='ki'?'Ausgewertet von einer KI auf Grundlage deiner Antworten.':'Automatisch ausgewertet auf Grundlage deiner Antworten.';
   $('yes').disabled=$('no').disabled=false;
   $('pickhint').hidden=true;$('reveal').hidden=true;$('sol').hidden=true;$('lic').hidden=true;$('nm').value='';
+  $('fotoimg').hidden=true;$('fotoimg').removeAttribute('src');$('scene').hidden=false;$('foto').value='';$('phhint').textContent='+ Foto';
   show('result');
 }
 
@@ -565,10 +579,15 @@ function reveal(kind,picked){
   const l=level(t0);
   $('ckl').textContent=l.k;$('clv').textContent=l.name;$('cpts').textContent=`${t0} von ${MAX} Punkten`;
   $('cchk').textContent=kind==='found'?'Zweifel-Check: Fehler gefunden':'Zweifel-Check: Fehler übersehen';
-  $('cdip').hidden=kind!=='found';
+  $('cdip').hidden=kind!=='found';$('scene').innerHTML=SCENES[l.k];
   renderSol();$('sol').hidden=false;$('lic').hidden=false;
   $('reveal').scrollIntoView({behavior:'smooth',block:'start'});
 }
+$('foto').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f||!f.type.startsWith('image/'))return;
+  if(fotoURL)URL.revokeObjectURL(fotoURL);fotoURL=URL.createObjectURL(f);
+  $('fotoimg').src=fotoURL;$('fotoimg').hidden=false;$('scene').hidden=true;$('phhint').textContent='Foto ändern';
+});
 $('again').addEventListener('click',()=>{cur=0;ans=Array(Q.length).fill(null);trap=null;show('start')});
 
 window.claude?.hot?.snapshot?.(()=>({cur,ans,scr}));
