@@ -47,6 +47,9 @@ button{font:inherit;cursor:pointer}
 .parts b{font:700 21px/1.2 "Barlow Semi Condensed",sans-serif}
 .parts span{display:block;font-size:15.5px;opacity:.88}
 .go p{font-size:14px;margin:10px 0 0;opacity:.85}
+.go .nml{display:block;font-weight:600;margin-bottom:6px}
+.go input{display:block;width:100%;max-width:340px;min-height:48px;font:16px Barlow,sans-serif;padding:10px 14px;border-radius:10px;border:2px solid transparent;background:#fff;color:#14161a;margin-bottom:12px}
+.go input:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .card{position:relative;aspect-ratio:85.6/54;width:100%;max-width:540px;border-radius:16px;background:var(--pink);color:var(--cink);padding:4.5% 5%;display:grid;grid-template-columns:27% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:4% 5%;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.14),0 14px 30px -18px rgba(0,0,0,.5)}
 .card::before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 85% 120%,transparent 0 9px,color-mix(in srgb,var(--cink) 6%,transparent) 9px 10px);pointer-events:none}
 .card>*{position:relative}
@@ -82,7 +85,7 @@ button{font:inherit;cursor:pointer}
           <div class="hd"><b>KI-Führerschein</b><span>Republik der Zweifler</span></div>
           <div class="ph"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 50Q50 10 94 50Q50 90 6 50Z" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="50" cy="50" r="17" fill="currentColor"/><circle cx="50" cy="50" r="7" fill="var(--pink)"/><circle cx="57" cy="43" r="3.5" fill="var(--pink)"/></svg></div>
           <dl>
-            <dt>1.</dt><dd>Dein Name</dd>
+            <dt>1.</dt><dd id="sname">Dein Name</dd>
             <dt>4a.</dt><dd class="today"></dd>
             <dt>9.</dt><dd class="klrow"><span class="kl">?</span><span>noch offen</span></dd>
             <dt>5.</dt><dd>0 von <span class="maxn">24</span> Punkten</dd>
@@ -96,8 +99,10 @@ button{font:inherit;cursor:pointer}
         <li><b>Teil 3: Was bleibt sicher?</b><span>Wie du selbst prüfst, was wahr ist.</span></li>
       </ol>
       <div class="go">
+        <label class="nml" for="startname">Dein Name für den Führerschein</label>
+        <input id="startname" maxlength="28" placeholder="Vorname Nachname" autocomplete="off">
         <button class="btn btn-main" id="go" type="button">Prüfung starten</button>
-        <p>Dauert etwa 7 Minuten. Kein Name nötig.</p>
+        <p>Dauert etwa 7 Minuten. Dein Name steht nur auf deinem Führerschein und wird nirgends gespeichert.</p>
       </div>
     </div>
   </div>
@@ -441,6 +446,8 @@ $('qopts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)r
 $('next').addEventListener('click',()=>{if(!ok(cur))return;if(cur<Q.length-1){cur++;showQ();window.scrollTo(0,0)}else evaluate()});
 $('back').addEventListener('click',()=>{if(cur>0){cur--;showQ()}});
 $('go').addEventListener('click',()=>{cur=0;ans=Array(Q.length).fill(null);show('quiz');showQ()});
+$('startname').addEventListener('input',()=>{$('sname').textContent=$('startname').value.trim()||'Dein Name'});
+$('startname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('go').click()}});
 
 function pts(i){const q=Q[i],a=ans[i];if(q.kind==='open'||!Number.isInteger(a))return null;if(q.kind==='img'){const v=IMG[a].v;return v===q.truth?2:v==='?'?1:0}return q.opts[a].p}
 const total=()=>Q.reduce((s,q,i)=>s+(pts(i)??0),0);
@@ -528,7 +535,7 @@ function renderResult(t,l){
   fb.replaceChildren(...sents.map((x,i)=>{const s=document.createElement('span');s.className='s';s.dataset.i=i;s.textContent=x+' ';return s}));
   $('fbsrc').textContent=src==='ki'?'Ausgewertet von einer KI auf Grundlage deiner Antworten.':'Automatisch ausgewertet auf Grundlage deiner Antworten.';
   $('yes').disabled=$('no').disabled=false;
-  $('pickhint').hidden=true;$('reveal').hidden=true;$('sol').hidden=true;$('lic').hidden=true;$('nm').value='';
+  $('pickhint').hidden=true;$('reveal').hidden=true;$('sol').hidden=true;$('lic').hidden=true;$('nm').value=$('startname').value.trim();
   $('fotoimg').hidden=true;$('fotoimg').removeAttribute('src');$('scene').hidden=false;$('foto').value='';$('phhint').textContent='+ Foto';
   show('result');
 }
